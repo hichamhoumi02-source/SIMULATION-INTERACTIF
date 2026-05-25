@@ -1,0 +1,799 @@
+Voici une animation interactive complète d'un thermomètre vertical avec des changements d'état pédagogiques, des contrôles d'animation et des effets visuels.
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Thermomètre interactif | Changements d'état de l'eau | Animation pédagogique</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Carte principale */
+        .thermo-card {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+            padding: 1.8rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.9rem;
+            background: linear-gradient(135deg, #1e3c72, #2b5876);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 1.8rem;
+            font-size: 0.95rem;
+            border-bottom: 2px solid #e2e8f0;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 6px;
+        }
+
+        /* Zone principale thermomètre + infos */
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            align-items: flex-start;
+            margin: 1.5rem 0;
+        }
+
+        /* Conteneur thermomètre avec échelle */
+        .thermo-container {
+            position: relative;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: #f8fafc;
+            padding: 1rem 1.5rem;
+            border-radius: 2rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Échelle graduée */
+        .scale {
+            position: relative;
+            width: 55px;
+            height: 380px;
+            background: #f1f5f9;
+            border-radius: 30px;
+            box-shadow: inset 0 0 0 2px #cbd5e1, 0 4px 10px rgba(0,0,0,0.05);
+            padding: 8px 0;
+        }
+
+        .scale-mark {
+            position: absolute;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #1e293b;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .scale-mark .tick {
+            width: 18px;
+            height: 2px;
+            background: #475569;
+        }
+
+        .scale-mark .label {
+            background: white;
+            padding: 1px 5px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Tube thermomètre */
+        .thermometer {
+            position: relative;
+            width: 95px;
+            height: 380px;
+            background: linear-gradient(145deg, #eef2ff, #e0e7ff);
+            border-radius: 60px;
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.2), inset 0 1px 3px rgba(255,255,255,0.8);
+            border: 3px solid #cbd5e1;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        /* Colonne de liquide (animée) */
+        .liquid {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(0deg, #3b82f6, #60a5fa);
+            transition: height 0.05s linear; /* animation fluide */
+            border-radius: 60px 60px 0 0;
+            z-index: 2;
+            box-shadow: inset 0 5px 8px rgba(255,255,255,0.4), 0 -2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* Bulbe arrondi */
+        .bulb {
+            position: absolute;
+            bottom: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 58px;
+            height: 58px;
+            background: radial-gradient(circle at 30% 30%, #eef2ff, #cbd5e6);
+            border-radius: 50%;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+            border: 2px solid #b9c3da;
+            z-index: 1;
+        }
+
+        /* Reflet brillant */
+        .thermometer::after {
+            content: "";
+            position: absolute;
+            top: 18px;
+            left: 15px;
+            width: 20px;
+            height: 65px;
+            background: radial-gradient(ellipse, rgba(255,255,245,0.6), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        /* Affichage température numérique */
+        .temp-panel {
+            background: #0f172a;
+            border-radius: 2rem;
+            padding: 0.8rem 1.5rem;
+            text-align: center;
+            min-width: 160px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .temp-value {
+            font-size: 3.2rem;
+            font-weight: 800;
+            font-family: 'Courier New', monospace;
+            color: #fbbf24;
+            line-height: 1;
+        }
+
+        .temp-unit {
+            font-size: 1.3rem;
+            color: #fde047;
+        }
+
+        /* Zone de messages pédagogiques */
+        .messages-panel {
+            flex: 1;
+            min-width: 220px;
+            background: #fef9e3;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+            border-left: 8px solid #f97316;
+        }
+
+        .state-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .phase-message {
+            background: #ffedd5;
+            padding: 12px;
+            border-radius: 1rem;
+            margin: 12px 0;
+            font-weight: bold;
+            text-align: center;
+            transition: all 0.3s ease;
+            animation: fadeSlideIn 0.5s ease-out;
+            font-size: 1rem;
+        }
+
+        .phase-message.fusion {
+            background: #d9f0ff;
+            color: #0369a1;
+            border-left: 5px solid #0284c7;
+        }
+
+        .phase-message.vaporisation {
+            background: #ffedd5;
+            color: #c2410c;
+            border-left: 5px solid #f97316;
+        }
+
+        .explanation-box {
+            background: #e6f0fa;
+            border-radius: 1rem;
+            padding: 10px;
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: #1e3a8a;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Contrôles */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin: 1.8rem 0 1rem;
+        }
+
+        button {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .btn-start {
+            background: #10b981;
+            color: white;
+        }
+        .btn-start:hover { background: #059669; }
+
+        .btn-pause {
+            background: #f59e0b;
+            color: white;
+        }
+        .btn-pause:hover { background: #d97706; }
+
+        .btn-reset {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-reset:hover { background: #dc2626; }
+
+        .speed-control {
+            background: #e2e8f0;
+            padding: 6px 16px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .speed-control label {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        input[type="range"] {
+            width: 140px;
+            cursor: pointer;
+        }
+
+        /* Animations bonus : bulles (vapeur) / glace (cristaux) */
+        .effect-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            overflow: hidden;
+            border-radius: 60px;
+        }
+
+        .bubble {
+            position: absolute;
+            background: radial-gradient(circle, rgba(255,255,245,0.9), rgba(200,220,255,0.4));
+            border-radius: 50%;
+            bottom: -15px;
+            animation: rise 2s infinite ease-in;
+            opacity: 0.7;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.5); opacity: 0.8; }
+            100% { transform: translateY(-400px) scale(1.2); opacity: 0; }
+        }
+
+        .ice-crystal {
+            position: absolute;
+            color: #a0d2ff;
+            font-size: 20px;
+            user-select: none;
+            animation: fallDown 3.5s linear forwards;
+            text-shadow: 0 0 3px white;
+        }
+
+        @keyframes fallDown {
+            0% { transform: translateY(-30px) rotate(0deg); opacity: 0.9; }
+            100% { transform: translateY(420px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 720px) {
+            .dashboard { flex-direction: column; align-items: center; }
+            .thermo-container { flex-direction: column; }
+            .scale { height: 300px; width: 45px; }
+            .thermometer { height: 300px; width: 75px; }
+            .temp-value { font-size: 2.4rem; }
+            button { padding: 6px 16px; font-size: 0.9rem; }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 20px;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+
+<div class="thermo-card">
+    <h1>
+        🌡️ Thermoscope animé
+        <span style="font-size: 0.9rem;">🔬 Changements d'état de l'eau</span>
+    </h1>
+    <div style="text-align: center;">
+        <div class="subtitle">Observation de la fusion (0°C) et vaporisation (100°C)</div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Thermomètre + échelle graduée -->
+        <div class="thermo-container">
+            <div class="scale" id="scaleContainer"></div>
+            <div class="thermometer" id="thermometerTube">
+                <div class="liquid" id="liquidFill"></div>
+                <div class="bulb"></div>
+                <div id="bonusEffect" class="effect-overlay"></div>
+            </div>
+        </div>
+
+        <!-- Panneau infos et température -->
+        <div class="temp-panel">
+            <div class="temp-value" id="tempDisplay">20.0</div>
+            <div class="temp-unit">°Celsius</div>
+        </div>
+
+        <div class="messages-panel">
+            <div class="state-title">
+                📘 <span>État de l'eau :</span>
+            </div>
+            <div id="stateText" style="font-weight: 500; margin-bottom: 6px;">💧 Liquide (20°C)</div>
+            <div id="phaseAlert" class="phase-message">🌡️ En attente d'animation...</div>
+            <div class="explanation-box" id="explanationBox">
+                💡 <strong>Explication :</strong><br>
+                • <strong>0°C : Fusion</strong> – la glace devient eau liquide.<br>
+                • <strong>100°C : Vaporisation</strong> – l'eau devient vapeur.
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau de contrôle -->
+    <div class="controls">
+        <button class="btn-start" id="startBtn">▶ Démarrer</button>
+        <button class="btn-pause" id="pauseBtn">⏸ Pause</button>
+        <button class="btn-reset" id="resetBtn">🔄 Réinitialiser</button>
+        <div class="speed-control">
+            <label>⚡ Vitesse :</label>
+            <input type="range" id="speedSlider" min="0.5" max="5" step="0.2" value="2">
+            <span id="speedValue" style="font-weight: bold;">2.0</span> °C/s
+        </div>
+    </div>
+    <footer>🎓 Animation pédagogique - Observe la colonne monter de -20°C à 120°C. Les messages apparaissent aux changements d'état !</footer>
+</div>
+
+<script>
+    // ======================== CONFIGURATION ========================
+    // Objectifs : Animation fluide de -20°C à 120°C, gestion des messages aux paliers clés (0°C et 100°C)
+    const MIN_TEMP = -20;
+    const MAX_TEMP = 120;
+    let currentTemp = 20.0;      // température initiale
+    let animationId = null;
+    let isAnimating = false;
+    let lastTimestamp = 0;
+    let speedDegPerSecond = 2.0;   // °C / seconde (modifiable par slider)
+    
+    // Éléments DOM
+    const liquidFill = document.getElementById('liquidFill');
+    const tempDisplaySpan = document.getElementById('tempDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValueSpan = document.getElementById('speedValue');
+    const phaseAlertDiv = document.getElementById('phaseAlert');
+    const stateTextSpan = document.getElementById('stateText');
+    const bonusEffectDiv = document.getElementById('bonusEffect');
+    const scaleContainer = document.getElementById('scaleContainer');
+    
+    // Variables pour gérer les déclenchements uniques de messages (éviter spam)
+    let hasShownFusionAtZero = false;
+    let hasShownVaporizationAt100 = false;
+    
+    // Gestion des intervalles pour les effets visuels bonus (bulles / flocons)
+    let bubbleInterval = null;
+    let iceInterval = null;
+    
+    // ======================== FONCTIONS D'ÉCHELLE GRADUÉE ========================
+    function buildGraduations() {
+        const temps = [-20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+        const totalRange = MAX_TEMP - MIN_TEMP; // 140 degrés
+        const scaleHeight = 380; // hauteur fixe en px
+        
+        scaleContainer.innerHTML = '';
+        temps.forEach(temp => {
+            const ratio = (temp - MIN_TEMP) / totalRange; // 0 = -20°C (bas) , 1 = 120°C (haut)
+            // top en % : pour -20°C (ratio=0) on veut 100% (bas), pour 120°C (ratio=1) on veut 0%
+            let topPercent = (1 - ratio) * 100;
+            topPercent = Math.min(96, Math.max(4, topPercent));
+            const mark = document.createElement('div');
+            mark.className = 'scale-mark';
+            mark.style.top = `calc(${topPercent}% - 10px)`;
+            mark.innerHTML = `<span class="tick"></span><span class="label">${temp}°C</span>`;
+            scaleContainer.appendChild(mark);
+        });
+    }
+    
+    // ======================== MISE À JOUR THERMOMÈTRE + COULEURS ========================
+    function updateThermometerDisplay() {
+        // Contrainte de température
+        currentTemp = Math.min(MAX_TEMP, Math.max(MIN_TEMP, currentTemp));
+        
+        // Calcul hauteur liquide en %
+        const range = MAX_TEMP - MIN_TEMP;
+        let percent = ((currentTemp - MIN_TEMP) / range) * 100;
+        percent = Math.min(100, Math.max(0, percent));
+        liquidFill.style.height = `${percent}%`;
+        
+        // Couleur dynamique : froid → chaud (bleu → vert → orange → rouge)
+        let colorStart, colorEnd;
+        if (currentTemp <= 0) {
+            colorStart = "#1e88e5";
+            colorEnd = "#6ab0ff";
+        } else if (currentTemp <= 30) {
+            colorStart = "#2b9348";
+            colorEnd = "#80b918";
+        } else if (currentTemp <= 70) {
+            colorStart = "#fb8b2c";
+            colorEnd = "#ffb347";
+        } else {
+            colorStart = "#e63946";
+            colorEnd = "#ff6b6b";
+        }
+        liquidFill.style.background = `linear-gradient(0deg, ${colorStart}, ${colorEnd})`;
+        
+        // Affichage numérique avec 1 décimale
+        tempDisplaySpan.innerText = currentTemp.toFixed(1);
+        
+        // Mise à jour du texte d'état de l'eau (solide, liquide, gaz)
+        let stateEmoji = "";
+        if (currentTemp < 0) {
+            stateEmoji = "❄️ Solide (glace)";
+        } else if (currentTemp >= 0 && currentTemp < 100) {
+            stateEmoji = "💧 Liquide (eau)";
+        } else {
+            stateEmoji = "💨 Gazeux (vapeur)";
+        }
+        stateTextSpan.innerHTML = `${stateEmoji} — ${currentTemp.toFixed(1)}°C`;
+        
+        // Gestion des messages clés : Fusion (0°C) et Vaporisation (100°C) avec animation fade
+        // On détecte quand la température traverse ou atteint ces paliers critiques.
+        // On utilise un seuil de précision pour ne spammer qu'au moment du passage.
+        // Pour plus de robustesse on stocke les flags de déclenchement.
+        
+        // Fusion à 0°C (passage à 0°C depuis négatif ou égalité précise)
+        if (Math.abs(currentTemp - 0) < 0.05 && !hasShownFusionAtZero) {
+            showPhaseMessage("fusion");
+            hasShownFusionAtZero = true;
+        }
+        // Vaporisation à 100°C
+        if (Math.abs(currentTemp - 100) < 0.05 && !hasShownVaporizationAt100) {
+            showPhaseMessage("vaporisation");
+            hasShownVaporizationAt100 = true;
+        }
+        
+        // Réinitialisation des flags si on s'éloigne des paliers (pour permettre de les revoir après reset)
+        if (Math.abs(currentTemp - 0) > 0.2) hasShownFusionAtZero = false;
+        if (Math.abs(currentTemp - 100) > 0.2) hasShownVaporizationAt100 = false;
+        
+        // Gestion des animations bonus (bulles / flocons) selon température
+        manageBonusEffects();
+    }
+    
+    // Affichage des messages pédagogiques avec animation
+    function showPhaseMessage(type) {
+        if (type === "fusion") {
+            phaseAlertDiv.innerHTML = "🧊✨ FUSION (glace → eau) ✨💧<br>À 0°C, la glace devient liquide !";
+            phaseAlertDiv.className = "phase-message fusion";
+            phaseAlertDiv.style.animation = "none";
+            phaseAlertDiv.offsetHeight; // force reflow
+            phaseAlertDiv.style.animation = "fadeSlideIn 0.5s ease-out";
+        } else if (type === "vaporisation") {
+            phaseAlertDiv.innerHTML = "💨🔥 VAPORISATION (eau → vapeur) 🔥💨<br>À 100°C, l'eau se transforme en gaz !";
+            phaseAlertDiv.className = "phase-message vaporisation";
+            phaseAlertDiv.style.animation = "none";
+            phaseAlertDiv.offsetHeight;
+            phaseAlertDiv.style.animation = "fadeSlideIn 0.5s ease-out";
+        }
+        // Auto-effacement du message après 3 secondes ? On peut garder mais ne pas gêner; on réinitialise quand température change
+        setTimeout(() => {
+            if (phaseAlertDiv && (type === "fusion" && Math.abs(currentTemp - 0) > 0.2) || 
+                (type === "vaporisation" && Math.abs(currentTemp - 100) > 0.2)) {
+                // Ne pas effacer trop rapidement, mais on remet un message neutre si besoin
+                if (phaseAlertDiv.innerHTML.includes("FUSION") || phaseAlertDiv.innerHTML.includes("VAPORISATION")) {
+                    if (currentTemp < 0) phaseAlertDiv.innerHTML = "❄️ Température négative : eau solide (glace)";
+                    else if (currentTemp >= 0 && currentTemp < 100) phaseAlertDiv.innerHTML = "💧 Eau liquide, chauffe pour observer l'ébullition !";
+                    else phaseAlertDiv.innerHTML = "💨 Vapeur d'eau, refroidis pour observer la condensation.";
+                }
+            }
+        }, 2800);
+    }
+    
+    // ======================== EFFETS VISUELS BONUS (bulles / cristaux) ========================
+    function manageBonusEffects() {
+        // Effet bulles quand T° >= 100°C (vapeur)
+        if (currentTemp >= 100) {
+            if (!bubbleInterval) {
+                startBubbleEffect();
+            }
+        } else {
+            stopBubbleEffect();
+        }
+        
+        // Effet glace quand T° <= 0°C
+        if (currentTemp <= 0) {
+            if (!iceInterval) {
+                startIceEffect();
+            }
+        } else {
+            stopIceEffect();
+        }
+    }
+    
+    function startBubbleEffect() {
+        if (bubbleInterval) clearInterval(bubbleInterval);
+        // nettoyer avant de démarrer
+        const container = bonusEffectDiv;
+        // on garde les bulles générées périodiquement
+        bubbleInterval = setInterval(() => {
+            if (currentTemp >= 100 && isAnimating) {
+                for (let i = 0; i < 3; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.classList.add('bubble');
+                    const size = 6 + Math.random() * 12;
+                    bubble.style.width = `${size}px`;
+                    bubble.style.height = `${size}px`;
+                    bubble.style.left = `${12 + Math.random() * 70}px`;
+                    bubble.style.animationDuration = `${1.2 + Math.random() * 1.8}s`;
+                    bubble.style.animationDelay = `${Math.random() * 1}s`;
+                    container.appendChild(bubble);
+                    setTimeout(() => { if (bubble && bubble.remove) bubble.remove(); }, 2500);
+                }
+            } else if (currentTemp < 100) {
+                stopBubbleEffect();
+            }
+        }, 700);
+    }
+    
+    function stopBubbleEffect() {
+        if (bubbleInterval) {
+            clearInterval(bubbleInterval);
+            bubbleInterval = null;
+        }
+        // nettoie les bulles existantes
+        if (bonusEffectDiv) {
+            const bubbles = bonusEffectDiv.querySelectorAll('.bubble');
+            bubbles.forEach(b => b.remove());
+        }
+    }
+    
+    function startIceEffect() {
+        if (iceInterval) clearInterval(iceInterval);
+        iceInterval = setInterval(() => {
+            if (currentTemp <= 0 && isAnimating) {
+                const crystal = document.createElement('div');
+                crystal.classList.add('ice-crystal');
+                const icons = ['❄️', '❅', '🧊', '💎', '❆'];
+                crystal.innerHTML = icons[Math.floor(Math.random() * icons.length)];
+                crystal.style.left = `${5 + Math.random() * 80}px`;
+                crystal.style.fontSize = `${14 + Math.random() * 14}px`;
+                crystal.style.animationDuration = `${2 + Math.random() * 2.5}s`;
+                bonusEffectDiv.appendChild(crystal);
+                setTimeout(() => { if(crystal && crystal.remove) crystal.remove(); }, 3500);
+            } else if (currentTemp > 0) {
+                stopIceEffect();
+            }
+        }, 800);
+    }
+    
+    function stopIceEffect() {
+        if (iceInterval) {
+            clearInterval(iceInterval);
+            iceInterval = null;
+        }
+        if (bonusEffectDiv) {
+            const iceCrystals = bonusEffectDiv.querySelectorAll('.ice-crystal');
+            iceCrystals.forEach(ic => ic.remove());
+        }
+    }
+    
+    // ======================== ANIMATION AVEC requestAnimationFrame ========================
+    function animateTemperature(timestamp) {
+        if (!isAnimating) return;
+        
+        if (!lastTimestamp) {
+            lastTimestamp = timestamp;
+            requestAnimationFrame(animateTemperature);
+            return;
+        }
+        
+        // Calcul du delta temps en secondes
+        const deltaSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+        if (deltaSec > 0) {
+            let deltaTemp = speedDegPerSecond * deltaSec;
+            let newTemp = currentTemp + deltaTemp;
+            
+            // Vérifier si on dépasse max
+            if (newTemp > MAX_TEMP) {
+                newTemp = MAX_TEMP;
+                currentTemp = newTemp;
+                updateThermometerDisplay();
+                // Arrêter l'animation quand on atteint le max
+                if (currentTemp >= MAX_TEMP) {
+                    isAnimating = false;
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                    lastTimestamp = 0;
+                }
+            } else {
+                currentTemp = newTemp;
+                updateThermometerDisplay();
+            }
+            lastTimestamp = timestamp;
+        }
+        
+        if (isAnimating && currentTemp < MAX_TEMP) {
+            animationId = requestAnimationFrame(animateTemperature);
+        } else if (currentTemp >= MAX_TEMP) {
+            isAnimating = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            animationId = null;
+            lastTimestamp = 0;
+        } else {
+            animationId = requestAnimationFrame(animateTemperature);
+        }
+    }
+    
+    function startAnimation() {
+        if (isAnimating) return;
+        if (currentTemp >= MAX_TEMP) {
+            // Si déjà à max, reset conseillé, mais on peut bloquer
+            phaseAlertDiv.innerHTML = "⚠️ Température max atteinte (120°C). Utilisez Réinitialiser.";
+            return;
+        }
+        isAnimating = true;
+        lastTimestamp = 0;
+        if (animationId) cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(animateTemperature);
+    }
+    
+    function pauseAnimation() {
+        if (!isAnimating) return;
+        isAnimating = false;
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+        lastTimestamp = 0;
+        phaseAlertDiv.innerHTML = "⏸ Animation en pause. Appuie sur Démarrer pour continuer.";
+    }
+    
+    function resetAnimation() {
+        pauseAnimation();
+        currentTemp = 20.0;
+        hasShownFusionAtZero = false;
+        hasShownVaporizationAt100 = false;
+        updateThermometerDisplay();
+        phaseAlertDiv.innerHTML = "🔄 Réinitialisé à 20°C. Appuie sur Démarrer pour monter progressivement.";
+        phaseAlertDiv.className = "phase-message";
+        // nettoyer effets bonus
+        stopBubbleEffect();
+        stopIceEffect();
+        if (bonusEffectDiv) {
+            bonusEffectDiv.innerHTML = '';
+        }
+        lastTimestamp = 0;
+    }
+    
+    // ======================== GESTION VITESSE ========================
+    function updateSpeed() {
+        const val = parseFloat(speedSlider.value);
+        speedDegPerSecond = val;
+        speedValueSpan.innerText = val.toFixed(1);
+    }
+    
+    // ======================== INITIALISATION ========================
+    function init() {
+        buildGraduations();
+        updateThermometerDisplay();
+        // Événements
+        startBtn.addEventListener('click', startAnimation);
+        pauseBtn.addEventListener('click', pauseAnimation);
+        resetBtn.addEventListener('click', resetAnimation);
+        speedSlider.addEventListener('input', updateSpeed);
+        updateSpeed();
+        
+        // Message initial pédagogique
+        phaseAlertDiv.innerHTML = "🌡️ Prêt ! Clique sur Démarrer pour voir la température monter de -20°C à 120°C.<br>👀 Regarde les messages à 0°C (Fusion) et 100°C (Vaporisation).";
+    }
+    
+    init();
+</script>
+</body>
+</html>
+```
